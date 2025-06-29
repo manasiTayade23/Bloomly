@@ -80,8 +80,12 @@ export default function Login() {
       await register(data);
       toast({
         title: "Account created!",
-        description: "Your account has been successfully created.",
+        description: "Your account has been successfully created. Redirecting...",
       });
+      // Small delay to ensure state updates
+      setTimeout(() => {
+        window.location.href = "/";
+      }, 1000);
     } catch (error) {
       toast({
         title: "Registration failed",
