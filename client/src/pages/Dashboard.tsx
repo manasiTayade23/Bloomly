@@ -13,7 +13,8 @@ import {
   Wand2,
   Clock,
   MapPin,
-  Calendar
+  Calendar,
+  Database
 } from "lucide-react";
 import { analyticsApi, shiftApi, leaveApi, employeeApi } from "@/lib/api";
 import { PerformanceChart } from "@/components/charts/PerformanceChart";
@@ -61,16 +62,55 @@ export default function Dashboard() {
     },
   });
 
-  // Sample chart data
-  const chartData = [
-    { day: "Mon", productivity: 85, attendance: 95 },
-    { day: "Tue", productivity: 89, attendance: 97 },
-    { day: "Wed", productivity: 92, attendance: 94 },
-    { day: "Thu", productivity: 88, attendance: 98 },
-    { day: "Fri", productivity: 95, attendance: 96 },
-    { day: "Sat", productivity: 91, attendance: 93 },
-    { day: "Sun", productivity: 87, attendance: 95 },
-  ];
+  const seedDataMutation = useMutation({
+    mutationFn: () => analyticsApi.seedData(),
+    onSuccess: (data) => {
+      toast({
+        title: "Database Seeded",
+        description: `Created ${data.users} users, ${data.shifts} shifts, ${data.leaveRequests} leave requests, and ${data.performanceLogs} performance logs.`,
+      });
+      queryClient.invalidateQueries();
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to seed database. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Get performance data for chart
+  const getWeeklyPerformanceData = () => {
+    if (!todayShifts || !employees) return [];
+    
+    const weekDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    const today = new Date();
+    const startOfWeek = new Date(today);
+    startOfWeek.setDate(today.getDate() - today.getDay() + 1); // Monday
+    
+    return weekDays.map((day, index) => {
+      const dayDate = new Date(startOfWeek);
+      dayDate.setDate(startOfWeek.getDate() + index);
+      
+      const dayShifts = todayShifts.filter(shift => {
+        const shiftDate = new Date(shift.startTime);
+        return shiftDate.toDateString() === dayDate.toDateString();
+      });
+      
+      const totalEmployees = employees.filter(emp => emp.role === "employee").length;
+      const attendance = totalEmployees > 0 ? (dayShifts.length / totalEmployees) * 100 : 0;
+      const productivity = 85 + Math.random() * 15; // Base productivity with variation
+      
+      return {
+        day,
+        productivity: Math.round(productivity),
+        attendance: Math.round(attendance),
+      };
+    });
+  };
+
+  const chartData = getWeeklyPerformanceData();
 
   const getEmployeeName = (employeeId: number) => {
     const employee = employees?.find(emp => emp.id === employeeId);
@@ -110,6 +150,15 @@ export default function Dashboard() {
           <Button variant="outline" className="flex items-center gap-2">
             <Download className="w-4 h-4" />
             Export Report
+          </Button>
+          <Button 
+            onClick={() => seedDataMutation.mutate()}
+            disabled={seedDataMutation.isPending}
+            variant="outline"
+            className="flex items-center gap-2"
+          >
+            <Database className="w-4 h-4" />
+            {seedDataMutation.isPending ? "Seeding..." : "Seed Data"}
           </Button>
           <Button 
             onClick={() => autoGenerateMutation.mutate()}

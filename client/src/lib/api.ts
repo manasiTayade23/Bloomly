@@ -174,6 +174,20 @@ export const analyticsApi = {
     const response = await apiRequest("GET", "/api/analytics/metrics");
     return response.json();
   },
+
+  getPerformanceAnalytics: async (startDate?: string, endDate?: string): Promise<any> => {
+    const params = new URLSearchParams();
+    if (startDate) params.append("startDate", startDate);
+    if (endDate) params.append("endDate", endDate);
+    
+    const response = await apiRequest("GET", `/api/analytics/performance?${params.toString()}`);
+    return response.json();
+  },
+
+  seedData: async (): Promise<any> => {
+    const response = await apiRequest("POST", "/api/seed-data");
+    return response.json();
+  },
 };
 
 // Chatbot API

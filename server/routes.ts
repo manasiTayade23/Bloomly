@@ -304,6 +304,78 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/analytics/performance", authenticateToken, async (req, res) => {
+    try {
+      const { startDate, endDate } = req.query;
+      const start = startDate ? new Date(startDate as string) : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+      const end = endDate ? new Date(endDate as string) : new Date();
+      
+      const performanceLogs = await storage.getPerformanceLogsByDateRange(start, end);
+      const employees = await storage.getAllEmployees();
+      
+      // Calculate aggregate metrics
+      const totalLogs = performanceLogs.length;
+      const avgProductivity = totalLogs > 0 
+        ? performanceLogs.reduce((sum, log) => sum + (log.productivityScore || 0), 0) / totalLogs 
+        : 0;
+      const avgPunctuality = totalLogs > 0
+        ? performanceLogs.reduce((sum, log) => sum + (log.punctualityScore || 0), 0) / totalLogs
+        : 0;
+      const totalHours = performanceLogs.reduce((sum, log) => sum + log.hoursWorked, 0);
+      
+      // Department breakdown
+      const departmentMetrics = employees.reduce((acc, emp) => {
+        if (emp.role === "employee" && emp.department) {
+          const empLogs = performanceLogs.filter(log => log.employeeId === emp.id);
+          if (empLogs.length > 0) {
+            const avgProd = empLogs.reduce((sum, log) => sum + (log.productivityScore || 0), 0) / empLogs.length;
+            
+            if (!acc[emp.department]) {
+              acc[emp.department] = { employees: 0, productivity: 0, hours: 0 };
+            }
+            acc[emp.department].employees++;
+            acc[emp.department].productivity += avgProd;
+            acc[emp.department].hours += empLogs.reduce((sum, log) => sum + log.hoursWorked, 0);
+          }
+        }
+        return acc;
+      }, {} as Record<string, { employees: number; productivity: number; hours: number }>);
+      
+      Object.keys(departmentMetrics).forEach(dept => {
+        if (departmentMetrics[dept].employees > 0) {
+          departmentMetrics[dept].productivity = departmentMetrics[dept].productivity / departmentMetrics[dept].employees;
+        }
+      });
+      
+      res.json({
+        summary: {
+          totalLogs,
+          avgProductivity: Math.round(avgProductivity),
+          avgPunctuality: Math.round(avgPunctuality),
+          totalHours,
+        },
+        departments: Object.entries(departmentMetrics).map(([department, data]) => ({
+          department,
+          employees: data.employees,
+          productivity: Math.round(data.productivity),
+          hours: data.hours,
+        })),
+        dailyTrends: performanceLogs.reduce((acc, log) => {
+          const date = log.date.toISOString().split('T')[0];
+          if (!acc[date]) {
+            acc[date] = { logs: 0, productivity: 0, hours: 0 };
+          }
+          acc[date].logs++;
+          acc[date].productivity += log.productivityScore || 0;
+          acc[date].hours += log.hoursWorked;
+          return acc;
+        }, {} as Record<string, { logs: number; productivity: number; hours: number }>),
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   // Chatbot routes
   app.post("/api/chatbot/message", authenticateToken, async (req: AuthenticatedRequest, res) => {
     try {
@@ -316,6 +388,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(response);
     } catch (error) {
       res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Seed data route (development only)
+  app.post("/api/seed-data", authenticateToken, requireAdmin, async (req, res) => {
+    try {
+      if (process.env.NODE_ENV !== "development") {
+        return res.status(403).json({ message: "Seed data only available in development" });
+      }
+      
+      const { seedDatabase } = await import("./seedData");
+      const result = await seedDatabase();
+      res.json({ message: "Database seeded successfully", ...result });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to seed database" });
     }
   });
 

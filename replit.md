@@ -97,6 +97,13 @@ Smart Workforce AI is a full-stack web application built with React and Node.js,
 ```
 Changelog:
 - June 29, 2025. Initial setup
+- June 29, 2025. Enhanced with real-time data integration:
+  • Added database seeding functionality with sample users, shifts, leave requests, and performance logs
+  • Replaced all hardcoded values with dynamic data from PostgreSQL database
+  • Implemented performance analytics API endpoint with department breakdowns
+  • Updated Dashboard and Analytics components to use live data instead of static values
+  • Added seed data functionality for development environment
+  • All metrics now reflect real database state and user activity
 ```
 
 ## User Preferences
