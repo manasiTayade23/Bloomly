@@ -1,0 +1,107 @@
+Build a full-stack web application called Smart Workforce AI using Node.js, React, and MongoDB.
+The application should include the following modules and features:
+
+🔐 1. Admin Dashboard
+Interface for admins to:
+
+Schedule employees based on roles and availability.
+
+View and edit shift calendars.
+
+Approve or reject leave requests.
+
+Admin login functionality.
+
+Display alerts for pending actions (e.g., pending leaves).
+
+🧠 2. AI Chatbot Interface
+A sidebar or popup chatbot UI for Admin.
+
+Accepts predefined commands like:
+
+"Show today's schedule"
+
+"Approve leave for John Doe"
+
+"Generate weekly performance report"
+
+The chatbot should respond with appropriate actions or summaries.
+
+Use a basic rule-based NLP logic (no need for full LLM integration initially).
+
+👤 3. Employee Portal
+Employee authentication (login/signup).
+
+Dashboard to:
+
+View assigned shifts.
+
+Request time off / leave.
+
+View personal performance metrics.
+
+📊 4. Real-Time Analytics Dashboard
+For both Admin and Employees (with different levels of data access).
+
+Include charts/graphs to show:
+
+Total hours worked (daily/weekly/monthly)
+
+Performance trends (task completion rate, punctuality)
+
+Use a React charting library (e.g., Recharts or Chart.js).
+
+🛠️ 5. Backend API (Node.js + Express + MongoDB)
+Create secure and modular REST APIs for:
+
+User Management: Create, login, roles (admin/employee)
+
+Shift Scheduling: Assign and retrieve shift data
+
+Leave Requests: Create, approve, reject, fetch
+
+Performance Tracking: Save and query performance logs
+
+Chatbot Commands API: Endpoints to respond to basic AI chatbot queries
+
+🗃️ Database (MongoDB)
+Use Mongoose for schema definitions.
+
+Collections:
+
+users (with role, availability)
+
+shifts
+
+leaves
+
+performanceLogs
+
+chatCommands (optional)
+
+🧪 Other Requirements
+Frontend and backend in separate folders (/client, /server)
+
+Use Tailwind CSS for styling (or Material UI if preferred)
+
+Enable CORS for frontend-backend communication
+
+Use JWT-based auth
+
+Seed sample data for testing
+
+Use Docker Compose (optional) for containerized dev setup
+
+Generate:
+
+Project structure for both frontend and backend
+
+Sample UI pages for each module
+
+Sample data for testing functionality
+
+REST API routes with controllers and models
+
+Chatbot command handling logic
+
+README with setup instructions
